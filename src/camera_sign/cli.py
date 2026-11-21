@@ -483,7 +483,12 @@ async def watch(  # noqa: C901 -- one cohesive loop reads better than pieces spl
         now = time.monotonic()
         want = debouncer.update(in_use=in_use, now=now)
         # Tell the plug again now and then, in case someone pressed its button
-        # or it lost power; a failed send is retried on the next tick.
+        # or it lost power; a failed send is retried on the next tick.  The
+        # refresh also keeps the plug's ARP entry warm, which matters because
+        # the plug sleeps in Wi-Fi power save and answers no broadcast ARP:
+        # let the entry expire and a watcher on the other radio cannot
+        # re-resolve it, so every switch fails until something on the plug's
+        # own radio wakes it.
         if want != sent or now - last_sent >= args.refresh:
             await send(on=want)
         with contextlib.suppress(TimeoutError):
@@ -601,7 +606,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--off-delay", type=float, default=5.0, help="seconds the camera must stay closed"
     )
     parser.add_argument(
-        "--refresh", type=float, default=60.0, help="seconds between repeats of the state"
+        "--refresh", type=float, default=30.0, help="seconds between repeats of the state"
     )
     parser.add_argument(
         "--code",
