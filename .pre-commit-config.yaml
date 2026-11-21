@@ -25,7 +25,7 @@ repos:
           - "@commitlint/config-conventional"
 
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.9.10
+    rev: v3.10.1
     hooks:
       - id: prettier
         types_or: [markdown, yaml]
@@ -79,6 +79,6 @@ repos:
         # an agent, not prose for people, so they stay out of the prose check.
         entry: vale
         language: python
-        additional_dependencies: ["vale==3.19.0.0"]
+        additional_dependencies: ["vale==3.27.0.0"]
         types: [markdown]
         exclude: ^(CLAUDE\.md|\.claude/)
