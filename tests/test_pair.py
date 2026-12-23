@@ -10,18 +10,18 @@ from camera_sign import pair
 CONNECT_DUMP = """\
 +;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local
 =;wlp3s0;IPv6;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;fe80::1;40779;"name=Pixel"
-=;wlp3s0;IPv4;adb-OTHER-aBc34;_adb-tls-connect._tcp;local;Other.local;10.0.0.7;33333;"name=Other"
-=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;10.0.0.9;40779;"name=Pixel"
+=;wlp3s0;IPv4;adb-OTHER-aBc34;_adb-tls-connect._tcp;local;Other.local;192.0.2.7;33333;"name=Other"
+=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;192.0.2.9;40779;"name=Pixel"
 """
 
 PAIRING_DUMP = """\
-=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-pairing._tcp;local;Android.local;10.0.0.9;43039;"name=Pixel"
+=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-pairing._tcp;local;Android.local;192.0.2.9;43039;"name=Pixel"
 """
 
 
 def test_endpoint_in_takes_the_resolved_ipv4_record():
-    assert pair.endpoint_in(CONNECT_DUMP, "SERIAL") == "10.0.0.9:40779"
-    assert pair.endpoint_in(PAIRING_DUMP, "SERIAL") == "10.0.0.9:43039"
+    assert pair.endpoint_in(CONNECT_DUMP, "SERIAL") == "192.0.2.9:40779"
+    assert pair.endpoint_in(PAIRING_DUMP, "SERIAL") == "192.0.2.9:43039"
 
 
 def test_endpoint_in_ignores_another_phone():
@@ -79,8 +79,8 @@ def on_path(tmp_path, monkeypatch):
 def test_advertised_finds_each_service(tmp_path, monkeypatch):
     fake_avahi(tmp_path)
     on_path(tmp_path, monkeypatch)
-    assert asyncio.run(pair.advertised("SERIAL", pair.CONNECT_TYPE)) == "10.0.0.9:40779"
-    assert asyncio.run(pair.advertised("SERIAL", pair.PAIRING_TYPE)) == "10.0.0.9:43039"
+    assert asyncio.run(pair.advertised("SERIAL", pair.CONNECT_TYPE)) == "192.0.2.9:40779"
+    assert asyncio.run(pair.advertised("SERIAL", pair.PAIRING_TYPE)) == "192.0.2.9:43039"
 
 
 def test_ask_for_code_returns_what_was_typed(tmp_path, monkeypatch):
@@ -143,9 +143,9 @@ def test_pair_with_code_uses_the_advertised_pairing_port(tmp_path, monkeypatch):
         tmp_path, "adb", f'echo "$@" >> {log}; echo "Successfully paired to $2 [guid=adb-SERIAL]"\n'
     )
     on_path(tmp_path, monkeypatch)
-    assert asyncio.run(pair.pair_with_code("SERIAL", "979548")) == "10.0.0.9:43039"
+    assert asyncio.run(pair.pair_with_code("SERIAL", "979548")) == "192.0.2.9:43039"
     # The pairing port, not the connect port, and the code as typed.
-    assert log.read_text().strip() == "pair 10.0.0.9:43039 979548"
+    assert log.read_text().strip() == "pair 192.0.2.9:43039 979548"
 
 
 def test_pairing_screen_not_open_says_so(tmp_path, monkeypatch):

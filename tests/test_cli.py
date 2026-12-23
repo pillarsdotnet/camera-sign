@@ -29,8 +29,8 @@ def test_driver_not_loaded(tmp_path):
 
 
 def test_host_from_environment(monkeypatch):
-    monkeypatch.setenv("CAMERA_SIGN_HOST", "10.0.0.9")
-    assert parse_args([]).host == "10.0.0.9"
+    monkeypatch.setenv("CAMERA_SIGN_HOST", "192.0.2.9")
+    assert parse_args([]).host == "192.0.2.9"
 
 
 def test_host_required(monkeypatch):
@@ -46,12 +46,12 @@ def test_host_from_env_file(tmp_path, monkeypatch):
     conf.mkdir()
     (conf / "env").write_text(
         "# a comment\n"
-        "CAMERA_SIGN_HOST=10.0.0.8\n"
+        "CAMERA_SIGN_HOST=192.0.2.8\n"
         "#CAMERA_SIGN_PHONE=192.168.1.51:5555\n"
         'CAMERA_SIGN_PASSWORD="hush hush"\n'
     )
     args = parse_args([])
-    assert args.host == "10.0.0.8"
+    assert args.host == "192.0.2.8"
     assert args.password == "hush hush"  # noqa: S105 -- a quoting example, not a secret
     assert args.phone is None  # commented out, so not read
 
@@ -59,9 +59,9 @@ def test_host_from_env_file(tmp_path, monkeypatch):
 def test_environment_overrides_env_file(tmp_path, monkeypatch):
     conf = tmp_path / "camera-sign"
     conf.mkdir()
-    (conf / "env").write_text("CAMERA_SIGN_HOST=10.0.0.8\n")
-    monkeypatch.setenv("CAMERA_SIGN_HOST", "10.0.0.9")
-    assert parse_args([]).host == "10.0.0.9"
+    (conf / "env").write_text("CAMERA_SIGN_HOST=192.0.2.8\n")
+    monkeypatch.setenv("CAMERA_SIGN_HOST", "192.0.2.9")
+    assert parse_args([]).host == "192.0.2.9"
 
 
 class RefusingDevice:
@@ -85,7 +85,7 @@ def test_failed_login_releases_the_session(monkeypatch):
         return device
 
     monkeypatch.setattr(cli.Discover, "discover_single", discover_single)
-    assert asyncio.run(Plug("10.0.0.9", "user", "wrong").set(on=True)) is False
+    assert asyncio.run(Plug("192.0.2.9", "user", "wrong").set(on=True)) is False
     assert device.disconnected
 
 
@@ -158,7 +158,7 @@ def test_wifi_phone_is_reconnected(tmp_path, monkeypatch):
     fake_adb(tmp_path, monkeypatch, f'echo "$@" >> {log}; [ "$1" = connect ] || exit 1\n')
 
     async def check_twice():
-        phone = Phone("10.0.0.9:5555")
+        phone = Phone("192.0.2.9:5555")
         await phone.in_use()
         await phone.in_use()
         await phone._reconnect
@@ -166,15 +166,15 @@ def test_wifi_phone_is_reconnected(tmp_path, monkeypatch):
     asyncio.run(check_twice())
     calls = log.read_text().splitlines()
     # Two failed checks, but only one reconnect inside RECONNECT_EVERY.
-    assert calls.count("connect 10.0.0.9:5555") == 1
+    assert calls.count("connect 192.0.2.9:5555") == 1
     assert len(calls) == 3
 
 
 AVAHI_DUMP = """\
 +;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local
 =;wlp3s0;IPv6;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;fe80::1;40779;"name=Pixel"
-=;wlp3s0;IPv4;adb-OTHER-aBc34;_adb-tls-connect._tcp;local;Other.local;10.0.0.7;33333;"name=Other"
-=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;10.0.0.9;40779;"name=Pixel"
+=;wlp3s0;IPv4;adb-OTHER-aBc34;_adb-tls-connect._tcp;local;Other.local;192.0.2.7;33333;"name=Other"
+=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-connect._tcp;local;Android.local;192.0.2.9;40779;"name=Pixel"
 """
 
 
@@ -192,8 +192,8 @@ def test_mdns_phone_is_discovered(tmp_path, monkeypatch):
     fake_avahi_browse(tmp_path, AVAHI_DUMP)
     assert asyncio.run(Phone("mdns:SERIAL").in_use()) is True
     assert log.read_text().splitlines() == [
-        "adb connect 10.0.0.9:40779",
-        "adb -s 10.0.0.9:40779 shell dumpsys media.camera",
+        "adb connect 192.0.2.9:40779",
+        "adb -s 192.0.2.9:40779 shell dumpsys media.camera",
     ]
 
 
@@ -253,7 +253,7 @@ class FlakyDevice:
 
     async def turn_on(self):
         if not self.answering:
-            msg = "Timed out getting discovery response for 10.0.0.9"
+            msg = "Timed out getting discovery response for 192.0.2.9"
             raise TimeoutError(msg)
 
     turn_off = turn_on
@@ -267,7 +267,7 @@ def test_plug_reports_each_change_once(monkeypatch):
 
     async def discover_single(_host, **_kwargs):
         if not device.answering:
-            msg = "Timed out getting discovery response for 10.0.0.9"
+            msg = "Timed out getting discovery response for 192.0.2.9"
             raise TimeoutError(msg)
         return device
 
@@ -278,7 +278,7 @@ def test_plug_reports_each_change_once(monkeypatch):
         changes.append(error)
 
     async def flap():
-        plug = Plug("10.0.0.9", None, None, on_change)
+        plug = Plug("192.0.2.9", None, None, on_change)
         assert await plug.set(on=True)
         device.answering = False
         assert not await plug.set(on=True)
@@ -288,7 +288,7 @@ def test_plug_reports_each_change_once(monkeypatch):
         assert await plug.set(on=True)
 
     asyncio.run(flap())
-    assert changes == ["Timed out getting discovery response for 10.0.0.9", None]
+    assert changes == ["Timed out getting discovery response for 192.0.2.9", None]
 
 
 def test_phone_reports_each_change_once(tmp_path, monkeypatch):
@@ -346,7 +346,7 @@ def test_phone_change_notifications():
     notifier = FakeNotifier()
     # A phone named by address is not reached over mDNS, so there is
     # nothing to pair and no button to offer.
-    phone = Phone("10.0.0.9:5555")
+    phone = Phone("192.0.2.9:5555")
     cli.notify_phone_changes(phone, notifier)
 
     async def flap():
@@ -363,7 +363,7 @@ def test_phone_change_notifications():
 
 PAIRING_DUMP = (
     "=;wlp3s0;IPv4;adb-SERIAL-xYz12;_adb-tls-pairing._tcp;local;"
-    'Android.local;10.0.0.9;43039;"name=Pixel"\n'
+    'Android.local;192.0.2.9;43039;"name=Pixel"\n'
 )
 
 
@@ -396,7 +396,7 @@ def test_repair_button_only_when_the_phone_is_still_advertised(tmp_path, monkeyp
     advertised = FakeNotifier()
     phone = Phone("mdns:SERIAL")
     cli.notify_phone_changes(phone, advertised)
-    asyncio.run(phone.on_change("failed to connect to 10.0.0.9:40779"))
+    asyncio.run(phone.on_change("failed to connect to 192.0.2.9:40779"))
     # On the network but refusing adb: a dropped key, which pairing fixes.
     assert advertised.offered == [[(cli.REPAIR_ACTION, "Re-pair")]]
 
@@ -427,7 +427,7 @@ def test_repair_button_pairs_and_dismisses_the_alert(tmp_path, monkeypatch):
     cli.notify_phone_changes(phone, notifier)
 
     async def fail_then_press():
-        await phone.on_change("failed to connect to 10.0.0.9:40779")
+        await phone.on_change("failed to connect to 192.0.2.9:40779")
         await notifier.press("Re-pair")()
         if phone._reconnect is not None:
             await phone._reconnect  # the pairing asks for an immediate retry
@@ -435,7 +435,7 @@ def test_repair_button_pairs_and_dismisses_the_alert(tmp_path, monkeypatch):
     asyncio.run(fail_then_press())
     calls = log.read_text().splitlines()
     # The pairing port, and the code with the phone's own spacing removed.
-    assert "pair 10.0.0.9:43039 979548" in calls
+    assert "pair 192.0.2.9:43039 979548" in calls
     assert notifier.closed == 1  # the alert was dismissed, as asked
     assert notifier.shown == [("On-air sign phone is not answering", True)]
 
@@ -452,7 +452,7 @@ def test_a_cancelled_repair_puts_the_alert_back(tmp_path, monkeypatch):
     cli.notify_phone_changes(phone, notifier)
 
     async def fail_then_cancel():
-        await phone.on_change("failed to connect to 10.0.0.9:40779")
+        await phone.on_change("failed to connect to 192.0.2.9:40779")
         await notifier.press("Re-pair")()
 
     asyncio.run(fail_then_cancel())
@@ -470,7 +470,7 @@ def test_pair_command_takes_a_code(tmp_path, monkeypatch, capsys):
     fake_adb(tmp_path, monkeypatch, 'echo "Successfully paired to $2 [guid=adb-SERIAL]"\n')
     monkeypatch.setenv("CAMERA_SIGN_PHONE", "mdns:SERIAL")
     assert cli.main(["pair", "--code", "979 548"]) == 0
-    assert capsys.readouterr().out.strip() == "paired with SERIAL at 10.0.0.9:43039"
+    assert capsys.readouterr().out.strip() == "paired with SERIAL at 192.0.2.9:43039"
 
 
 def test_pair_command_rejects_a_code_that_cannot_be_one(tmp_path, monkeypatch):
@@ -481,7 +481,7 @@ def test_pair_command_rejects_a_code_that_cannot_be_one(tmp_path, monkeypatch):
 
 
 def test_pair_needs_a_serial_not_an_address(monkeypatch):
-    monkeypatch.setenv("CAMERA_SIGN_PHONE", "10.0.0.9:5555")
+    monkeypatch.setenv("CAMERA_SIGN_PHONE", "192.0.2.9:5555")
     with pytest.raises(SystemExit):
         parse_args(["pair"])
     monkeypatch.delenv("CAMERA_SIGN_PHONE", raising=False)
@@ -492,7 +492,7 @@ def test_pair_needs_a_serial_not_an_address(monkeypatch):
 
 
 def test_code_belongs_to_pair_alone(monkeypatch):
-    monkeypatch.setenv("CAMERA_SIGN_HOST", "10.0.0.9")
+    monkeypatch.setenv("CAMERA_SIGN_HOST", "192.0.2.9")
     with pytest.raises(SystemExit):
         parse_args(["status", "--code", "979548"])
 
@@ -504,7 +504,7 @@ def test_plug_change_notifications():
         async def show(self, summary, _body="", *, urgent=False):
             shown.append((summary, urgent))
 
-    plug = Plug("10.0.0.9", None, None)
+    plug = Plug("192.0.2.9", None, None)
     cli.notify_plug_changes(plug, FakeNotifier())
 
     async def flap():
